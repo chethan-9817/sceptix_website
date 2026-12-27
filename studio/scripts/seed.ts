@@ -1,9 +1,10 @@
 import {getCliClient} from 'sanity/cli'
 import {domains} from './domains.ts'
+import {sampleEvents} from './events.ts'
 import {home} from './home.ts'
 import {projects} from './projects.ts'
 
-// 1x1 transparent PNG: sample cover while real screenshots are not available.
+// 1x1 transparent PNG for sample media.
 const placeholderPng =
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=='
 
@@ -27,6 +28,11 @@ async function seed() {
     ],
   }))
 
+  const eventDocs = sampleEvents().map(event => ({
+    ...event,
+    images: [{_key: 'poster', _type: 'image', asset: {_type: 'reference', _ref: asset._id}}],
+  }))
+
   const transaction = client.transaction()
   transaction.createIfNotExists(home)
   transaction.patch('home', (patch) =>
@@ -38,9 +44,12 @@ async function seed() {
   for (const project of projectDocs) {
     transaction.createIfNotExists(project)
   }
+  for (const event of eventDocs) {
+    transaction.createIfNotExists(event)
+  }
   await transaction.commit()
 
-  const [homeRows, domainRows, projectRows] = await Promise.all([
+  const [homeRows, domainRows, projectRows, eventRows] = await Promise.all([
     client.fetch('*[_type == "home" && _id == "home"]{heroHeading, heroTagline, ctaLabel, ctaHref}'),
     client.fetch(
       '*[_type == "domain" && _id in $ids] | order(displayOrder asc){name, tagline, displayOrder}',
@@ -50,10 +59,21 @@ async function seed() {
       '*[_type == "project" && _id in $ids] | order(createdDate desc){name, status, featured, createdDate, "cover": images[0].asset._ref}',
       {ids: projectDocs.map(project => project._id)},
     ),
+    client.fetch<Array<{eventDate: string; venue: string; eventType: string; poster?: string}>>(
+      '*[_type == "event" && _id in $ids] | order(eventDate desc){name, eventDate, venue, eventType, "poster": images[0].asset._ref}',
+      {ids: eventDocs.map(event => event._id)},
+    ),
   ])
   console.log('Home:', homeRows)
   console.table(domainRows)
   console.table(projectRows)
+  console.table(eventRows)
+  if (
+    eventRows.length !== eventDocs.length ||
+    eventRows.some(row => !row.poster || !row.eventDate || !row.venue || !row.eventType)
+  ) {
+    throw new Error('Event seed verification failed: missing samples or required fields.')
+  }
   if (
     homeRows.length !== 1 ||
     domainRows.length !== domains.length ||

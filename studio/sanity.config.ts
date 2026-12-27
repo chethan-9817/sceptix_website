@@ -2,6 +2,7 @@ import {defineConfig} from 'sanity'
 import {structureTool} from 'sanity/structure'
 import {api} from './env'
 import {domain} from './schemaTypes/domain'
+import {event} from './schemaTypes/event'
 import {home} from './schemaTypes/home'
 import {project} from './schemaTypes/project'
 
@@ -20,9 +21,10 @@ export default defineConfig({
               .child(S.document().schemaType('home').documentId('home')),
             S.divider(),
             S.documentTypeListItem('domain'),
+            S.documentTypeListItem('event'),
             S.documentTypeListItem('project'),
           ]),
     }),
   ],
-  schema: {types: [domain, home, project]},
+  schema: {types: [domain, event, home, project]},
 })

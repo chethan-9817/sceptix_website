@@ -13,6 +13,9 @@ Use Node 22.12+ and npm from this folder. The Astro app runs separately.
    skips existing seed IDs, including edited records. Manually created documents
    with other IDs are independent. Check the printed rows against `scripts/domains.ts`,
    `scripts/home.ts` and `scripts/projects.ts`.
+   The seed also creates two sample Events with placeholder posters. On the
+   first run their dates fall 30 days before and after the current India date.
+   Existing seed dates are preserved on later runs.
 5. In Studio, open Domain. Try publishing a new record with blank text or an
    invalid order. Resolve the validation errors or discard the test draft.
 
